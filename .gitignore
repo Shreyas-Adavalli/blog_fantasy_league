@@ -6,3 +6,7 @@ npm-debug.log*
 data/app.db
 data/app.db-shm
 data/app.db-wal
+
+# Generated historical fantasy datasets (built locally from the Cricsheet archive)
+data/fantasy/generated/
+data/fantasy/backtest/

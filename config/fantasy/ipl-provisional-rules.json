@@ -1,0 +1,62 @@
+{
+  "ruleset_id": "ipl-user-supplied-provisional",
+  "season_reference": 2025,
+  "status": "provisional",
+  "description": "Provisional IPL fantasy scoring rules supplied by the project owner. Replace or version this file when official rules are confirmed.",
+  "points": {
+    "playing_xi": 2,
+    "batting": {
+      "run": 1,
+      "four_bonus": 1,
+      "six_bonus": 2,
+      "milestones": [
+        { "runs": 30, "points": 4 },
+        { "runs": 50, "points": 8 },
+        { "runs": 100, "points": 16 }
+      ],
+      "duck_penalty": -2,
+      "duck_penalty_roles": ["BAT", "WK", "AR"]
+    },
+    "bowling": {
+      "wicket": 25,
+      "lbw_or_bowled_bonus": 8,
+      "credited_wicket_kinds": ["bowled", "caught", "caught and bowled", "lbw", "stumped", "hit wicket"],
+      "wicket_haul_milestones": [
+        { "wickets": 3, "points": 4 },
+        { "wickets": 4, "points": 8 },
+        { "wickets": 5, "points": 16 }
+      ],
+      "maiden_over": 12,
+      "economy_min_legal_balls": 12,
+      "economy_bands": [
+        { "min": null, "max": 5.0, "min_inclusive": false, "max_inclusive": false, "points": 6 },
+        { "min": 5.0, "max": 6.0, "min_inclusive": true, "max_inclusive": false, "points": 4 },
+        { "min": 6.0, "max": 7.0, "min_inclusive": true, "max_inclusive": true, "points": 2 },
+        { "min": 10.0, "max": 11.0, "min_inclusive": true, "max_inclusive": true, "points": -2 },
+        { "min": 11.01, "max": 12.0, "min_inclusive": true, "max_inclusive": true, "points": -4 },
+        { "min": 12.0, "max": null, "min_inclusive": false, "max_inclusive": false, "points": -6 }
+      ]
+    },
+    "fielding": {
+      "catch": 8,
+      "three_catches_bonus": 4,
+      "stumping": 12,
+      "run_out_points_enabled": false
+    }
+  },
+  "explicit_interpretations": [
+    "Batting milestones stack: 30, 50 and 100 run bonuses are cumulative.",
+    "Bowling haul milestones stack: 3-, 4- and 5-wicket bonuses are cumulative.",
+    "Economy-rate points require at least 12 legal balls.",
+    "No economy-rate points apply from 7.01 through 9.99.",
+    "Run-out points and run-out assists are ignored. Stumping points are retained.",
+    "The duck penalty applies only when the player's role is known to be BAT, WK or AR.",
+    "If Cricsheet lists other than 11 players for a team, the +2 playing-XI bonus is omitted because the starting XI cannot safely be inferred from that list."
+  ],
+  "unconfirmed_items": [
+    "These rules are not yet verified against the official BCCI IPL Fantasy scoring table.",
+    "Cricsheet lists 12 or 13 players for many Impact Player-era matches; the original starting XI is not identified in the match JSON.",
+    "Cricsheet does not provide fantasy roles. Missing roles are not guessed, so duck deductions are omitted until role metadata is supplied.",
+    "Economy bands use the supplied endpoints: 7.00 receives +2; 7.01-9.99 receives 0; 10.00-11.00 receives -2; 11.01-12.00 receives -4; above 12.00 receives -6. Rates are rounded to two decimal places before banding."
+  ]
+}
