@@ -1,14 +1,16 @@
-# IPL fantasy data and scoring tools
+# IPL fantasy data, scoring and optimisation tools
 
-This is the first historical-data milestone. It builds reproducible player-match records from a Cricsheet IPL JSON ZIP and runs simple, leakage-safe player projection benchmarks.
+This is the historical-data and first budget-optimisation milestone. Python 3.10+ is required.
 
-## Requirements
+## Install the optimiser dependency
 
-Python 3.10 or newer. The scripts use only the Python standard library; no package installation is required.
+The team selector uses SciPy's HiGHS mixed-integer optimiser. From the repository root:
 
-## Build the historical dataset
+    python -m pip install -r requirements.txt
 
-From the repository root, run:
+The historical importer and scoring scripts otherwise use the Python standard library.
+
+## 1. Build the historical dataset
 
     python scripts/fantasy/build_dataset.py --zip /path/to/ipl_json.zip
 
@@ -16,48 +18,71 @@ Optional role mapping:
 
     python scripts/fantasy/build_dataset.py --zip /path/to/ipl_json.zip --roles data/fantasy/player_roles.csv
 
-The role CSV must contain:
+The role CSV format is \`person_id,player_name,role,source,confidence\`; allowed roles are BAT, BOWL, AR and WK. Unknown roles are not guessed.
 
-    person_id,player_name,role,source,confidence
+Outputs are written to \`data/fantasy/generated/\`: players.csv, matches.csv, player_match_points.csv, player_season_summary.csv and quality_report.json. Generated data is ignored by Git. Keep the Cricsheet ZIP outside the repository and attribute Cricsheet: https://cricsheet.org/ (ODC-By).
 
-Allowed roles are BAT, BOWL, AR and WK. A Cricsheet person_id is preferred because display names can vary between matches. Unknown roles are not guessed, and a duck penalty is omitted until a role is mapped.
+## 2. 2025 official credit prices
 
-Output is written to data/fantasy/generated/:
+\`data/fantasy/player_credits_2025.csv\` contains 228 player names and credits from the project owner's supplied 2025 IPL Fantasy CSV. It is a historical reference, not a 2027 price list.
 
-- players.csv: consolidated Cricsheet identities and historical team names.
-- matches.csv: match dates, seasons, venues and lineup-quality metadata.
-- player_match_points.csv: per-player match statistics, provisional points and itemised point breakdowns.
-- player_season_summary.csv: player totals by Cricsheet season.
-- quality_report.json: record counts, attribution and known limitations.
+To create a first player pool by joining those prices to 2025 Cricsheet results:
 
-Generated data is ignored by Git. Keep the original Cricsheet ZIP outside the repository. Attribute Cricsheet when using its data: https://cricsheet.org/. The supplied archive includes the ODC-By licence.
+    python scripts/fantasy/make_player_pool.py
 
-## Run the baseline backtest
+This writes \`data/fantasy/player_pool_2025.csv\`. It exact-matches normalised player names, adds the raw average 2025 fantasy points per Cricsheet player-list appearance, and carries across a historical team where available. It does not invent missing roles. Players with no exact historical match or no role/team must be reviewed and completed before optimisation.
 
-After building the dataset:
+Important: this initial average is a rough baseline, not a forecast. Cricsheet player lists can include Impact Player substitutes and do not always identify the confirmed starting XI. Check \`historical_matches\` and \`data_note\` in the generated pool. The average should later be replaced by our context-aware expected-points model.
+
+## 3. Run the budget optimiser
+
+The player pool needs these columns:
+
+    player_name,credits,role,team,expected_points
+
+Allowed roles: BAT, BOWL, AR, WK. Expected points must be numeric. The first squad structure is configurable in \`config/fantasy/squad_constraints.json\`:
+
+- Squad size: 11
+- Budget: 100 credits (provisional default)
+- Minimum: 3 BAT, 3 BOWL, 1 AR, 1 WK
+- Maximum: 7 players from one franchise (provisional; verify official rule)
+
+Run:
+
+    python scripts/fantasy/optimise_team.py --pool data/fantasy/player_pool_2025.csv
+
+Override the budget if needed:
+
+    python scripts/fantasy/optimise_team.py --pool data/fantasy/player_pool_2025.csv --budget 100 --top 5
+
+The optimiser uses a mixed-integer linear program to find the maximum-total-expected-points squad subject to budget, role and franchise constraints. It also reports each player's points per credit and ranks value picks. Points per credit is a useful value metric, but maximising the sum of individual ratios is not the same as maximising total team points.
+
+Outputs: \`data/fantasy/optimiser/best_team.csv\`, \`player_value_rankings.csv\` and \`summary.json\`. The summary records whether the solver proved the result globally optimal.
+
+## 4. Baseline backtest
 
     python scripts/fantasy/backtest_baseline.py
 
-Optional settings:
+Predictions for a calendar date use only matches from strictly earlier dates. Same-day outcomes are added after predictions for that date are generated.
 
-    python scripts/fantasy/backtest_baseline.py --input data/fantasy/generated/player_match_points.csv --min-history 3 --recent-weight 0.30
+This initial backtest evaluates points conditional on appearing in Cricsheet's match player list. It is not yet a legal-squad, budget, transfer or captaincy backtest.
 
-Predictions for a calendar date use only matches from strictly earlier dates. Outcomes from every match on a date are added to player history only after all predictions for that date have been generated. This avoids same-day leakage when two IPL matches occur on the same date.
+## 5. Provisional scoring interpretations
 
-The first backtest evaluates player points conditional on being listed in Cricsheet's match player records. It is not yet a legal-squad, budget, captaincy or transfer backtest. Inspect quality_report.json before interpreting results.
+The rules file reflects the owner's supplied system, not verified official BCCI rules:
 
-## Provisional scoring decisions
+- Batting milestones stack (30, 50, 100).
+- Wicket-haul bonuses stack (3, 4, 5).
+- Duck deduction applies only to known BAT, WK and AR roles.
+- Economy requires at least 12 legal balls; 7.01-9.99 receives no points.
+- Run-out points and assists are ignored; stumpings and catches count.
+- The +2 playing-XI bonus is omitted where Cricsheet lists other than exactly 11 players for a team, because starting XI membership cannot safely be inferred.
 
-The rules file reflects the project owner's supplied scoring system, not a verified BCCI rules document:
+## Known limitations and next improvements
 
-- Playing XI: +2. It is applied where Cricsheet lists exactly 11 players for a team. Where it lists 12 or 13 players, the bonus is omitted for that team and flagged; we do not guess which names were in the starting XI.
-- Batting milestones stack: 30, 50 and 100-run bonuses are cumulative.
-- Wicket-haul bonuses stack: 3-, 4- and 5-wicket bonuses are cumulative.
-- Duck penalty applies only to known BAT, WK and AR roles. Missing roles are not guessed.
-- Economy is based on legal balls. Wides and no-balls are excluded from legal-ball counts; batter runs, wides and no-balls are charged to the bowler, while byes and leg-byes are not.
-- Economy rates are rounded to two decimal places before scoring. The 7.01-9.99 range receives no points.
-- Bowler-credit dismissals are bowled, caught, caught and bowled, lbw, stumped and hit wicket. Run-outs, retired hurt/out and obstructing the field are not bowler wickets.
-- Run-out points and run-out assists are ignored. Stumpings and catches are counted.
-- The three-catch bonus is applied once when a player takes at least three catches.
-
-Cricsheet does not provide fantasy roles, player credit prices, or a reliable starting-XI marker for Impact Player-era matches. Those require separate, source-labelled reference data. Third-party fantasy site credits must not be treated as official IPL Fantasy prices.
+- 2025 prices are historical and should not be treated as current/future prices.
+- Fantasy roles need to be mapped from a reliable source; Cricsheet does not provide them.
+- Franchise membership must be checked for the relevant season.
+- The initial points estimate is a raw historical average and does not yet account for opponent, venue, batting position, expected overs or fixture schedule.
+- The 100-credit budget and 7-player franchise cap are provisional until verified against official rules.
+- Transfer optimisation (keep/sell/current squad), captaincy and the website interface are later milestones.
