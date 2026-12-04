@@ -1,0 +1,18 @@
+{
+  "ruleset_id": "ipl-squad-structure-provisional",
+  "season_reference": 2025,
+  "team_size": 11,
+  "budget_credits": 100,
+  "minimum_roles": {
+    "BAT": 3,
+    "BOWL": 3,
+    "AR": 1,
+    "WK": 1
+  },
+  "max_from_one_franchise": 7,
+  "notes": [
+    "Squad structure is provisional and based on the project owner's supplied 2025 description.",
+    "The 100-credit budget and maximum 7 players per franchise are configurable assumptions; verify against official rules before treating them as confirmed.",
+    "The minimum role counts leave three flexible squad places."
+  ]
+}
