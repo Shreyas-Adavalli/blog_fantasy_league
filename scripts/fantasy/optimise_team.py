@@ -45,7 +45,7 @@ def read_pool(path):
 
 
 def optimise(players, budget=100, team_size=11, min_roles=None, max_from_team=7, top_n=5, time_limit=60):
-    min_roles = min_roles or {"BAT": 3, "BOWL": 3, "AR": 1, "WK": 1}
+    min_roles = min_roles or {"BAT": 3, "BOWL": 3, "AR": 2, "WK": 1}
     if sum(int(min_roles.get(r, 0)) for r in ROLES) > team_size:
         raise ValueError("Minimum role requirements exceed squad size.")
     if max_from_team is not None and any(not p["team"] for p in players):
@@ -122,7 +122,7 @@ def main():
     team_size = args.team_size if args.team_size is not None else int(config.get("team_size", 11))
     max_team_setting = args.max_from_team if args.max_from_team is not None else int(config.get("max_from_one_franchise", 7))
     max_team = max_team_setting if max_team_setting > 0 else None
-    min_roles = config.get("minimum_roles", {"BAT": 3, "BOWL": 3, "AR": 1, "WK": 1})
+    min_roles = config.get("minimum_roles", {"BAT": 3, "BOWL": 3, "AR": 2, "WK": 1})
     try:
         players = read_pool(args.pool)
         results, runs = optimise(players, budget, team_size, min_roles, max_team, args.top, args.time_limit)
