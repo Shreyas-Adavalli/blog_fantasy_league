@@ -44,7 +44,7 @@ Allowed roles: BAT, BOWL, AR, WK. Expected points must be numeric. The first squ
 
 - Squad size: 11
 - Budget: 100 credits (provisional default)
-- Minimum: 3 BAT, 3 BOWL, 1 AR, 1 WK
+- Minimum: 3 BAT, 3 BOWL, 2 AR, 1 WK
 - Maximum: 7 players from one franchise (provisional; verify official rule)
 
 Run:
